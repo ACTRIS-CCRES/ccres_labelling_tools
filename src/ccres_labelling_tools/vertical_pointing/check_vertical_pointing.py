@@ -16,11 +16,12 @@ def get_instrument_filename(
     date: pd.Timestamp,
     instrument_type: str,
     spid: str,
-    input_dir: Path,
     params: ModuleType,
     radar_id: str | None = None,
 ) -> Path | None:
     """Return the instrument filename if an existing file is found.
+
+    Each file pattern of the parameters is searched in its directory mask.
 
     Parameters
     ----------
@@ -31,8 +32,6 @@ def get_instrument_filename(
     instrument_type : str
         _description_
     spid : str
-        _description_
-    input_dir : Path
         _description_
     params : ModuleType
         _description_
@@ -51,7 +50,8 @@ def get_instrument_filename(
     ValueError
         _description_
     """
-    file_patterns = []
+    # (directory mask, file pattern), by priority
+    patterns = []
 
     if instrument_type == "radar":
         if radar_id is None:
@@ -59,38 +59,34 @@ def get_instrument_filename(
             raise ValueError(msg)
 
         if "rpg" in radar_id and "94" in radar_id:
-            file_patterns = [
-                params.RPG_94_FILE1.format(date_file=date, station_name=site),
-                params.RPG_94_FILE2.format(date_file=date, station_name=site, pid=spid),
+            patterns = [
+                (params.RPG_94_DIR1, params.RPG_94_FILE1),
+                (params.RPG_94_DIR2, params.RPG_94_FILE2),
             ]
 
         elif "rpg" in radar_id and "35" in radar_id:
-            file_patterns = [
-                params.RPG_35_FILE1.format(date_file=date, station_name=site),
-                params.RPG_35_FILE2.format(date_file=date, station_name=site, pid=spid),
+            patterns = [
+                (params.RPG_35_DIR1, params.RPG_35_FILE1),
+                (params.RPG_35_DIR2, params.RPG_35_FILE2),
             ]
 
         elif "mira" in radar_id and "35" in radar_id:
-            file_patterns = [
-                params.MIRA_35_FILE1.format(date_file=date, station_name=site),
-                params.MIRA_35_FILE2.format(
-                    date_file=date, station_name=site, pid=spid
-                ),
-                params.MIRA_35_FILE3.format(
-                    date_file=date, station_name=site, pid=spid
-                ),
+            patterns = [
+                (params.MIRA_35_DIR1, params.MIRA_35_FILE1),
+                (params.MIRA_35_DIR2, params.MIRA_35_FILE2),
+                (params.MIRA_35_DIR3, params.MIRA_35_FILE3),
             ]
 
         elif "basta" in radar_id:
-            file_patterns = [
-                params.BASTA_FILE1.format(date_file=date, station_name=site),
-                params.BASTA_FILE2.format(date_file=date, station_name=site, pid=spid),
+            patterns = [
+                (params.BASTA_DIR1, params.BASTA_FILE1),
+                (params.BASTA_DIR2, params.BASTA_FILE2),
             ]
 
     elif instrument_type == "mwr":
-        file_patterns = [
-            params.MWR_L1C_FILE1.format(date_file=date, station_name=site),
-            params.MWR_L1C_FILE2.format(date_file=date, station_name=site, pid=spid),
+        patterns = [
+            (params.MWR_L1C_DIR1, params.MWR_L1C_FILE1),
+            (params.MWR_L1C_DIR2, params.MWR_L1C_FILE2),
         ]
 
     else:
@@ -98,8 +94,9 @@ def get_instrument_filename(
         raise ValueError(msg_0)
 
     # Return the first existing file, following the pattern priority
-    for file in file_patterns:
-        full_path = input_dir / file
+    fields = {"date_file": date, "station_name": site, "pid": spid}
+    for dir_mask, file_pattern in patterns:
+        full_path = Path(dir_mask.format(**fields)) / file_pattern.format(**fields)
 
         if full_path.is_file():
             return full_path
@@ -258,7 +255,6 @@ def process_day(
     instrument_type: str,
     pid: str,
     instrument_id: str,
-    input_dir: Path,
     params: ModuleType,
 ) -> pd.DataFrame:
     """Return the hourly vertical pointing percentage of an instrument for a day.
@@ -275,8 +271,6 @@ def process_day(
         instrument PID
     instrument_id : str
         Cloudnet instrument id (e.g. "mira-35")
-    input_dir : Path
-        directory of the instrument files
     params : ModuleType
         parameters
 
@@ -294,7 +288,6 @@ def process_day(
         date,
         instrument_type,
         extract_short_pid(pid),
-        input_dir,
         params,
         instrument_id,
     )
@@ -330,7 +323,6 @@ def instruments(
     new_sites: list[str],
     new_date_start: pd.Timestamp,
     new_date_end: pd.Timestamp,
-    input_dir: Path,
     output_dir: Path,
     conf: ModuleType,
     params: ModuleType,
@@ -344,8 +336,6 @@ def instruments(
     new_date_start : _type_
         _description_
     new_date_end : _type_
-        _description_
-    input_dir : _type_
         _description_
     output_dir : _type_
         _description_
@@ -383,7 +373,6 @@ def instruments(
                                 instrument_type,
                                 pid,
                                 instrument_id,
-                                input_dir,
                                 params,
                             )
                             for date in pd.date_range(month_start, month_end, freq="1D")

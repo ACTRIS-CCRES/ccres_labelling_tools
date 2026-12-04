@@ -10,9 +10,13 @@ from ccres_labelling_tools.vertical_pointing.cli import (
 )
 
 
-def test_vertical_pointing(conf_pointing_dir, vertical_pointing_files, data_output_dir):
+def test_vertical_pointing(
+    conf_pointing_dir,
+    vertical_pointing_files,
+    vertical_pointing_params,
+    data_output_dir,
+):
     """Test that the script computes the vertical pointing of each instrument."""
-    input_dir = vertical_pointing_files[0]["path"].parent
     output_dir = data_output_dir / "vertical_pointing"
     # remove the outputs of a previous run so that they cannot hide a failure
     shutil.rmtree(output_dir, ignore_errors=True)
@@ -33,9 +37,7 @@ def test_vertical_pointing(conf_pointing_dir, vertical_pointing_files, data_outp
             "--conf-nfs",
             str(conf_pointing_dir.parent / "conf_nf_ccres.py"),
             "--conf-params",
-            str(conf_pointing_dir / "params.py"),
-            "--input_dir",
-            str(input_dir),
+            str(vertical_pointing_params),
             "--output_dir",
             str(output_dir),
         ],

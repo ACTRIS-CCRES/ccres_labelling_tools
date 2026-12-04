@@ -60,19 +60,6 @@ __author__ = "jean-francois.ribaud@ipsl.fr"
     help="Path to the configuration file for the parameters",
 )
 @click.option(
-    "--input_dir",
-    "-i",
-    type=click.Path(
-        exists=True,
-        file_okay=False,
-        dir_okay=True,
-        readable=True,
-        path_type=Path,
-    ),
-    required=True,
-    help="input directory",
-)
-@click.option(
     "--output_dir",
     "-o",
     type=click.Path(
@@ -89,7 +76,6 @@ def main(
     date: tuple[dt.datetime, dt.datetime],
     conf_nfs: Path,
     conf_params: Path,
-    input_dir: Path,
     output_dir: Path,
 ) -> int:
     """Calculate the vertical pointing for the given sites and date range"""
@@ -126,7 +112,7 @@ def main(
     # 5 - main loop
     # --------------------------------------------------
     check_vertical_pointing.instruments(
-        sites, new_date_start, new_date_end, input_dir, output_dir, conf, params
+        sites, new_date_start, new_date_end, output_dir, conf, params
     )
     return 0
 

@@ -5,6 +5,7 @@ tests/data/inputs/vertical_pointing (cached by the CI): a file already there is
 not downloaded again.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -107,3 +108,23 @@ def vertical_pointing_files(data_input_dir):
         for site, product, pid in INSTRUMENTS
         for date in DATES
     ]
+
+
+@pytest.fixture
+def vertical_pointing_params(conf_pointing_dir, vertical_pointing_files, tmp_path):
+    """Write the params of conf/vertical_pointing with all the directory masks
+    set to the directory of the test files.
+
+    Returns the path of the params file.
+    """  # noqa: D205
+    input_dir = vertical_pointing_files[0]["path"].parent
+    params = (conf_pointing_dir / "params.py").read_text()
+    dir_masks = re.findall(r"^(\w+_DIR\d*) =", params, flags=re.MULTILINE)
+
+    path = tmp_path / "params.py"
+    path.write_text(
+        params
+        + "\n# test files\n"
+        + "".join(f"{name} = {str(input_dir)!r}\n" for name in dir_masks)
+    )
+    return path
