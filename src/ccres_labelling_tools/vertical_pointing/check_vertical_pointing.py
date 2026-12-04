@@ -1,5 +1,6 @@
 """Process vertical pointing data."""
 
+import logging
 from pathlib import Path
 from types import ModuleType
 
@@ -9,6 +10,8 @@ import xarray as xr
 
 from ccres_labelling_tools import cloudnet
 from ccres_labelling_tools.utils import extract_short_pid
+
+logger = logging.getLogger(__name__)
 
 
 def get_instrument_filename(
@@ -95,12 +98,23 @@ def get_instrument_filename(
 
     # Return the first existing file, following the pattern priority
     fields = {"date_file": date, "station_name": site, "pid": spid}
-    for dir_mask, file_pattern in patterns:
-        full_path = Path(dir_mask.format(**fields)) / file_pattern.format(**fields)
-
+    full_paths = [
+        Path(dir_mask.format(**fields)) / file_pattern.format(**fields)
+        for dir_mask, file_pattern in patterns
+    ]
+    for full_path in full_paths:
         if full_path.is_file():
             return full_path
 
+    logger.warning(
+        "No %s file found for %s on %s (pid %s), searched: %s",
+        instrument_type,
+        site,
+        f"{date:%Y-%m-%d}",
+        spid,
+        ", ".join(str(full_path) for full_path in full_paths)
+        or f"no file pattern for {radar_id}",
+    )
     return None
 
 

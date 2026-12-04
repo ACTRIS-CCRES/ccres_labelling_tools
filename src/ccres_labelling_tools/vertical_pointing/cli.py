@@ -5,6 +5,7 @@ for different National Facilities on a monthly time basis
 """  # noqa: D205
 
 import datetime as dt
+import logging
 import sys
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
@@ -79,6 +80,10 @@ def main(
     output_dir: Path,
 ) -> int:
     """Calculate the vertical pointing for the given sites and date range"""
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+
     # 1 - Get conf & params
     # --------------------------------------------------
     conf_spec = spec_from_file_location("conf", conf_nfs)

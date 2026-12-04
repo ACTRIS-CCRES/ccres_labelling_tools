@@ -1,10 +1,14 @@
 """Tests for vertical pointing (radar, mwr) script."""
 
+import logging
+import runpy
 import shutil
+from types import SimpleNamespace
 
 import pandas as pd
 from click.testing import CliRunner
 
+from ccres_labelling_tools.vertical_pointing.check_vertical_pointing import process_day
 from ccres_labelling_tools.vertical_pointing.cli import (
     main as vertical_pointing_main,
 )
@@ -64,3 +68,22 @@ def test_vertical_pointing(
         df = pd.read_csv(csv_files[0], index_col=0, parse_dates=True)
         day = df.loc[date, "percentage_vertical_pointing"]
         assert day.notna().any(), f"No value for {site} {short_pid} on {date}"
+
+
+def test_missing_file_is_logged(vertical_pointing_params, caplog):
+    """Test that a day without file gives NaN and a warning."""
+    params = SimpleNamespace(**runpy.run_path(str(vertical_pointing_params)))
+
+    with caplog.at_level(logging.WARNING):
+        df = process_day(
+            "juelich",
+            pd.Timestamp("2026-10-01"),
+            "mwr",
+            "https://hdl.handle.net/21.12132/3.1668271e8d364263",
+            "hatpro",
+            params,
+        )
+
+    assert df["percentage_vertical_pointing"].isna().all()
+    assert "No mwr file found for juelich on 2026-10-01 (pid 1668271e)" in caplog.text
+    assert "20261001_juelich_hatpro-l1c_1668271e.nc" in caplog.text
