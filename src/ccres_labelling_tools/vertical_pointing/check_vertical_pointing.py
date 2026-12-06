@@ -180,6 +180,7 @@ def get_percentage_vertical_pointing_radar(
     hourly_coverage = (hourly_counts / expected_steps_per_hour * 100).round(2)
 
     hourly_coverage = hourly_coverage.reindex(perfect_day_dates)
+    hourly_coverage.index.name = "time"
 
     return hourly_coverage.to_frame(name="percentage_vertical_pointing")
 
@@ -203,6 +204,7 @@ def get_percentage_vertical_pointing_mwr(
 
     # Reindex to include all expected hours
     hourly_percentage = hourly_percentage.reindex(perfect_day_dates)
+    hourly_percentage.index.name = "time"
 
     return hourly_percentage.to_frame(name="percentage_vertical_pointing")
 
